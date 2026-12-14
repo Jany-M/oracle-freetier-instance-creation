@@ -471,16 +471,30 @@ def launch_instance():
     # Step 5 - Launch Instance if it's not already exist and running
     instance_exist_flag = check_instance_state_and_write(oci_tenancy, OCI_COMPUTE_SHAPE, tries=1)
 
+    # [ied] size cycle: every AD at each size, biggest first, then start over
     if OCI_COMPUTE_SHAPE == "VM.Standard.A1.Flex":
-        shape_config = oci.core.models.LaunchInstanceShapeConfigDetails(ocpus=2, memory_in_gbs=12)
+        sizes = []
+        for part in os.getenv("A1_SIZES", "4:24,3:18,2:12").split(","):
+            o, g = (float(x) for x in part.strip().split(":"))
+            if o > 4 or g > 24 or o < 1 or g < 1:
+                sys.exit(f"A1_SIZES: {part} is outside the free A1 allowance (max 4 OCPU / 24 GB)")
+            sizes.append((o, g))
+        sizes.sort(reverse=True)
     else:
-        shape_config = oci.core.models.LaunchInstanceShapeConfigDetails(ocpus=1, memory_in_gbs=1)
+        sizes = [(1, 1)]
+    combos = [(ad, oci.core.models.LaunchInstanceShapeConfigDetails(ocpus=o, memory_in_gbs=g),
+               f"{o:g} OCPU / {g:g} GB in {ad.split(':')[-1]}")
+              for (o, g) in sizes for ad in oci_ad_name]
+    combo_cycle = itertools.cycle(combos)
+    logging.info("Size cycle: %s", " -> ".join(c[2] for c in combos))
 
     while not instance_exist_flag:
+        cur_ad, cur_cfg, cur_label = next(combo_cycle)
+        logging_step5.info("Trying %s", cur_label)
         try:
             launch_instance_response = compute_client.launch_instance(
                 launch_instance_details=oci.core.models.LaunchInstanceDetails(
-                    availability_domain=next(oci_ad_names),
+                    availability_domain=cur_ad,
                     compartment_id=oci_tenancy,
                     create_vnic_details=oci.core.models.CreateVnicDetails(
                         assign_public_ip=assign_public_ip,
@@ -496,7 +510,7 @@ def launch_instance():
                     instance_options=oci.core.models.InstanceOptions(
                         are_legacy_imds_endpoints_disabled=False
                     ),
-                    shape_config=shape_config,
+                    shape_config=cur_cfg,
                     source_details=oci.core.models.InstanceSourceViaImageDetails(
                         source_type="image",
                         image_id=oci_image_id,

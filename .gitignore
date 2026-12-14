@@ -159,3 +159,15 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 .idea/
 .vscode
+
+# Never commit credentials or per-machine files created by the setup
+*.pem
+*.key
+oci_config
+id_*
+!id_*.example
+INSTANCE_CREATED
+.oci.env.keep
+# helper scripts copied in by the IED Lab setup
+run_loop.sh
+make_network.py

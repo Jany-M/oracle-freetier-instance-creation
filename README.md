@@ -17,6 +17,11 @@ The script attempts to create an instance every 60 seconds or as per the `REQUES
 
 In short, this script is another way to bypass the "Out of host capacity" or "Out of capacity for shape VM.Standard.A1.Flex" error and create an instance when the resources are freed up.
 
+## Changes in this fork
+
+- **Size cycle for A1.** The original asks for one fixed size (2 OCPU / 12 GB) and rotates the availability domains. This fork rotates sizes too: every AD at the biggest size, then every AD at the next size, then over again. Set the sizes with `A1_SIZES` in `oci.env` (default `4:24,3:18,2:12`, as `ocpus:gb`). Values above the Always Free A1 allowance (4 OCPU / 24 GB in total) are refused, so the script cannot launch a paid size. Each attempt logs `Trying <size> in <AD>`.
+- A server created at a smaller size can be grown later to 4 OCPU / 24 GB in the console (Instance → Edit → shape, then a restart), when capacity allows.
+
 ## Features
 - Single file needs to be run after basic setup
 - Configurable wait time and DISPLAY_NAME
