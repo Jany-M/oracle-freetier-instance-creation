@@ -472,12 +472,15 @@ def launch_instance():
     instance_exist_flag = check_instance_state_and_write(oci_tenancy, OCI_COMPUTE_SHAPE, tries=1)
 
     # [ied] size cycle: every AD at each size, biggest first, then start over
+    # Always Free A1 allowance since 15 Jun 2026: 1,500 OCPU-h + 9,000 GB-h a month = 2 OCPU / 12 GB.
+    # Never raise these unless Oracle's Always Free page says so: above them is not free.
+    FREE_A1_OCPU, FREE_A1_GB = 2, 12
     if OCI_COMPUTE_SHAPE == "VM.Standard.A1.Flex":
         sizes = []
-        for part in os.getenv("A1_SIZES", "4:24,3:18,2:12").split(","):
+        for part in os.getenv("A1_SIZES", "2:12").split(","):
             o, g = (float(x) for x in part.strip().split(":"))
-            if o > 4 or g > 24 or o < 1 or g < 1:
-                sys.exit(f"A1_SIZES: {part} is outside the free A1 allowance (max 4 OCPU / 24 GB)")
+            if o > FREE_A1_OCPU or g > FREE_A1_GB or o < 1 or g < 1:
+                sys.exit(f"A1_SIZES: {part} is outside the Always Free A1 allowance (max {FREE_A1_OCPU:g} OCPU / {FREE_A1_GB:g} GB since 15 Jun 2026); not launching")
             sizes.append((o, g))
         sizes.sort(reverse=True)
     else:

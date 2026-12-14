@@ -19,8 +19,7 @@ In short, this script is another way to bypass the "Out of host capacity" or "Ou
 
 ## Changes in this fork
 
-- **Size cycle for A1.** The original asks for one fixed size (2 OCPU / 12 GB) and rotates the availability domains. This fork rotates sizes too: every AD at the biggest size, then every AD at the next size, then over again. Set the sizes with `A1_SIZES` in `oci.env` (default `4:24,3:18,2:12`, as `ocpus:gb`). Values above the Always Free A1 allowance (4 OCPU / 24 GB in total) are refused, so the script cannot launch a paid size. Each attempt logs `Trying <size> in <AD>`.
-- A server created at a smaller size can be grown later to 4 OCPU / 24 GB in the console (Instance → Edit → shape, then a restart), when capacity allows.
+- **Size cycle for A1.** The original asks for one fixed size (2 OCPU / 12 GB) and rotates the availability domains. This fork rotates sizes too: every AD at the biggest size, then every AD at the next size, then over again. Set the sizes with `A1_SIZES` in `oci.env` (as `ocpus:gb`, default `2:12`). Values above the Always Free A1 allowance are refused, so the script cannot launch a paid size. Since 15 June 2026 that allowance is 1,500 OCPU hours and 9,000 GB hours a month, i.e. 2 OCPU / 12 GB in total (it was 4 / 24); the cap is `FREE_A1_OCPU, FREE_A1_GB` in `main.py`. With the current allowance the only free size for one server is 2:12, so the cycle matters only if you list smaller sizes. Each attempt logs `Trying <size> in <AD>`.
 
 ## Features
 - Single file needs to be run after basic setup
